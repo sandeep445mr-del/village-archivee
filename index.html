@@ -1,0 +1,1596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Village Archive • Digital Library</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-deep: #070914;
+      --bg-panel: rgba(16, 22, 46, 0.78);
+      --bg-glass: rgba(20, 27, 56, 0.65);
+      --gold: #f0c05a;
+      --gold-glow: rgba(240, 192, 90, 0.35);
+      --cyan: #38bdf8;
+      --emerald: #10b981;
+      --emerald-dark: #064e3b;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border: rgba(240, 192, 90, 0.25);
+      --danger: #f43f5e;
+      --font-title: 'Cinzel', Georgia, serif;
+      --font-body: 'Inter', system-ui, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100%;
+      background: radial-gradient(circle at 20% 20%, #151b3a 0%, #070914 60%, #04050b 100%);
+      color: var(--text-main);
+      font-family: var(--font-body);
+      overflow-x: hidden;
+    }
+
+    /* Ambient layers - NEVER block clicks */
+    #magicCanvas, #cursorSpotlight, .wand-particle {
+      position: fixed;
+      inset: 0;
+      pointer-events: none !important;
+      z-index: 0;
+    }
+
+    #cursorSpotlight {
+      background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgba(56, 189, 248, 0.11), rgba(240, 192, 90, 0.05) 35%, transparent 70%);
+      transition: background 0.08s linear;
+    }
+
+    .wand-particle {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--gold);
+      box-shadow: 0 0 10px var(--gold), 0 0 18px var(--cyan);
+      inset: auto;
+      z-index: 1;
+      animation: fadeSpark 0.85s ease-out forwards;
+    }
+
+    @keyframes fadeSpark {
+      0% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
+      100% { opacity: 0; transform: translate(-50%, -50%) scale(0.1) translateY(-18px); }
+    }
+
+    /* Main Layout */
+    .app-shell {
+      position: relative;
+      z-index: 2;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Navbar */
+    .navbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+      padding: 16px 28px;
+      background: rgba(7, 9, 20, 0.82);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+    }
+
+    .brand-crest {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #f0c05a, #b45309);
+      display: grid;
+      place-items: center;
+      font-size: 20px;
+      box-shadow: 0 0 20px var(--gold-glow);
+      color: #070914;
+      font-weight: 900;
+    }
+
+    .brand h1 {
+      font-family: var(--font-title);
+      font-size: 1.35rem;
+      letter-spacing: 0.08em;
+      color: var(--gold);
+      line-height: 1.1;
+    }
+
+    .brand span {
+      font-size: 0.72rem;
+      color: var(--cyan);
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-main);
+      padding: 9px 16px;
+      border-radius: 10px;
+      font-family: var(--font-body);
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .btn:hover {
+      border-color: var(--gold);
+      background: rgba(240, 192, 90, 0.14);
+      transform: translateY(-1px);
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #f0c05a, #d97706);
+      color: #070914;
+      border: none;
+      font-weight: 700;
+      box-shadow: 0 4px 16px var(--gold-glow);
+    }
+
+    .btn-gold:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .btn-cyan {
+      border-color: rgba(56, 189, 248, 0.45);
+      color: #bae6fd;
+      background: rgba(56, 189, 248, 0.08);
+    }
+
+    .btn-emerald {
+      border-color: rgba(16, 185, 129, 0.5);
+      color: #a7f3d0;
+      background: rgba(6, 78, 59, 0.45);
+    }
+
+    .btn-danger {
+      border-color: rgba(244, 63, 94, 0.5);
+      color: #fecdd3;
+      background: rgba(244, 63, 94, 0.12);
+    }
+
+    .user-pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      font-size: 0.8rem;
+      color: #a7f3d0;
+    }
+
+    /* Main Content Container */
+    main {
+      flex: 1;
+      width: 100%;
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 32px 24px 64px;
+    }
+
+    .hero {
+      text-align: center;
+      max-width: 780px;
+      margin: 12px auto 36px;
+    }
+
+    .hero-badge {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--cyan);
+      font-size: 0.78rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+
+    .hero h2 {
+      font-family: var(--font-title);
+      font-size: clamp(2rem, 4vw, 3.2rem);
+      color: var(--gold);
+      text-shadow: 0 0 28px rgba(240, 192, 90, 0.25);
+      margin-bottom: 12px;
+      line-height: 1.15;
+    }
+
+    .hero p {
+      color: var(--text-muted);
+      font-size: 1rem;
+      line-height: 1.65;
+    }
+
+    /* Stats / Toolbar */
+    .utility-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 14px 18px;
+      border-radius: 16px;
+      background: var(--bg-glass);
+      border: 1px solid var(--border);
+      margin-bottom: 28px;
+      backdrop-filter: blur(10px);
+    }
+
+    .stat-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .stat-group strong { color: var(--gold); font-family: var(--font-mono); }
+
+    .pomo-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      color: var(--cyan);
+    }
+
+    /* Chambers Grid (Click-safe 3D tilt) */
+    .chambers-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 22px;
+    }
+
+    .chamber-card {
+      position: relative;
+      background: linear-gradient(155deg, rgba(22, 30, 62, 0.88), rgba(10, 13, 28, 0.94));
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 26px 22px;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+      overflow: hidden;
+      text-align: left;
+      width: 100%;
+      color: inherit;
+      font-family: inherit;
+    }
+
+    .chamber-card * { pointer-events: none; }
+
+    .chamber-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(300px circle at var(--cx, 50%) var(--cy, 0%), rgba(240, 192, 90, 0.16), transparent 60%);
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    .chamber-card:hover {
+      border-color: var(--gold);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45), 0 0 24px var(--gold-glow);
+    }
+
+    .chamber-card:hover::before { opacity: 1; }
+
+    .chamber-icon {
+      font-size: 2.1rem;
+      margin-bottom: 12px;
+      display: inline-block;
+    }
+
+    .chamber-card h3 {
+      font-family: var(--font-title);
+      color: var(--gold);
+      font-size: 1.25rem;
+      margin-bottom: 8px;
+    }
+
+    .chamber-card p {
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      line-height: 1.55;
+      margin-bottom: 16px;
+    }
+
+    .chamber-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      color: var(--cyan);
+      font-family: var(--font-mono);
+    }
+
+    /* Bookshelf View */
+    .hidden { display: none !important; }
+
+    .view-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+
+    .view-title h2 {
+      font-family: var(--font-title);
+      color: var(--gold);
+      font-size: 1.8rem;
+    }
+
+    .view-title p { color: var(--text-muted); font-size: 0.9rem; }
+
+    .search-input {
+      background: rgba(10, 14, 30, 0.9);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      min-width: 240px;
+      outline: none;
+    }
+
+    .search-input:focus { border-color: var(--cyan); }
+
+    .books-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 20px;
+    }
+
+    .book-card {
+      background: var(--bg-panel);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .book-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--gold);
+    }
+
+    .book-tag {
+      display: inline-block;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--cyan);
+      margin-bottom: 8px;
+    }
+
+    .book-card h4 {
+      font-family: var(--font-title);
+      color: #fde68a;
+      font-size: 1.05rem;
+      margin-bottom: 6px;
+      line-height: 1.3;
+    }
+
+    .book-author {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .book-summary {
+      font-size: 0.84rem;
+      color: #cbd5e1;
+      line-height: 1.5;
+    }
+
+    .book-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    /* Recent strip */
+    .recent-strip {
+      margin-top: 34px;
+      padding: 18px 20px;
+      border-radius: 16px;
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .recent-strip h3 {
+      font-family: var(--font-title);
+      color: var(--gold);
+      font-size: 1rem;
+      margin-bottom: 12px;
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 5, 12, 0.82);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 60;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 480px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: #0d1226;
+      border: 1px solid var(--gold);
+      border-radius: 18px;
+      padding: 26px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), 0 0 30px var(--gold-glow);
+      position: relative;
+    }
+
+    .modal-box.wide { max-width: 860px; }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      gap: 12px;
+    }
+
+    .modal-header h3 {
+      font-family: var(--font-title);
+      color: var(--gold);
+      font-size: 1.35rem;
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+
+    .field input, .field select, .field textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(7, 9, 20, 0.9);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 0.9rem;
+    }
+
+    .field textarea { min-height: 110px; resize: vertical; }
+
+    .error-msg {
+      color: #fda4af;
+      font-size: 0.82rem;
+      margin-top: 6px;
+    }
+
+    /* Reader Themes & Voiceover */
+    .reader-progress-track {
+      height: 4px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      margin-bottom: 14px;
+      overflow: hidden;
+    }
+
+    .reader-progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--cyan), var(--gold));
+      transition: width 0.1s linear;
+    }
+
+    .vo-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      margin-bottom: 14px;
+    }
+
+    .vo-bar select {
+      background: #0a0f22;
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 0.8rem;
+      max-width: 170px;
+    }
+
+    .wave {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      height: 16px;
+      margin-left: 4px;
+    }
+
+    .wave span {
+      width: 3px;
+      height: 5px;
+      background: var(--cyan);
+      border-radius: 2px;
+      transition: height 0.2s;
+    }
+
+    .wave.active span { animation: bounceBar 0.8s infinite ease-in-out; }
+    .wave.active span:nth-child(2) { animation-delay: 0.15s; }
+    .wave.active span:nth-child(3) { animation-delay: 0.3s; }
+
+    @keyframes bounceBar {
+      0%, 100% { height: 4px; }
+      50% { height: 15px; }
+    }
+
+    .reader-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .reader-body {
+      max-height: 52vh;
+      overflow-y: auto;
+      padding: 22px;
+      border-radius: 12px;
+      line-height: 1.8;
+      font-size: 16px;
+      white-space: pre-line;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .theme-obsidian { background: #080b18; color: #e2e8f0; }
+    .theme-parchment { background: #f5ebd1; color: #2b2113; }
+    .theme-sepia { background: #2c2117; color: #f3e2c7; }
+
+    /* Admin Tabs */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+
+    .tab-btn.active {
+      background: rgba(240, 192, 90, 0.18);
+      color: var(--gold);
+      border-color: var(--gold);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+      margin-top: 10px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    th { color: var(--gold); font-family: var(--font-title); }
+
+    /* Snape Chatbot */
+    .snape-fab {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      z-index: 45;
+      background: linear-gradient(135deg, #065f46, #022c22);
+      border: 1px solid var(--emerald);
+      color: #d1fae5;
+      padding: 12px 18px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-family: var(--font-title);
+      font-size: 0.9rem;
+      box-shadow: 0 10px 30px rgba(16, 185, 129, 0.35);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .snape-drawer {
+      position: fixed;
+      right: 22px;
+      bottom: 82px;
+      width: 390px;
+      max-width: calc(100vw - 32px);
+      height: 540px;
+      max-height: calc(100vh - 110px);
+      background: #071412;
+      border: 1px solid var(--emerald);
+      border-radius: 18px;
+      display: flex;
+      flex-direction: column;
+      z-index: 50;
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.75), 0 0 24px rgba(16, 185, 129, 0.25);
+      overflow: hidden;
+    }
+
+    .snape-drawer.expanded {
+      width: min(760px, calc(100vw - 32px));
+      height: min(680px, calc(100vh - 96px));
+    }
+
+    .snape-header {
+      padding: 12px 14px;
+      background: rgba(6, 78, 59, 0.65);
+      border-bottom: 1px solid rgba(16, 185, 129, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .snape-header h4 {
+      font-family: var(--font-title);
+      color: #6ee7b7;
+      font-size: 0.95rem;
+    }
+
+    .snape-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .msg {
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 0.86rem;
+      line-height: 1.5;
+      max-width: 90%;
+      white-space: pre-wrap;
+    }
+
+    .msg.user {
+      align-self: flex-end;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #e0f2fe;
+    }
+
+    .msg.snape {
+      align-self: flex-start;
+      background: rgba(6, 78, 59, 0.35);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #ecfdf5;
+    }
+
+    .snape-quick {
+      padding: 6px 12px;
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .snape-input-row {
+      padding: 10px 12px;
+      display: flex;
+      gap: 8px;
+      border-top: 1px solid rgba(16, 185, 129, 0.3);
+      background: rgba(4, 15, 13, 0.95);
+    }
+
+    .snape-input-row input {
+      flex: 1;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      background: #02100d;
+      color: #ecfdf5;
+      font-size: 0.86rem;
+      outline: none;
+    }
+
+    /* Footer */
+    footer {
+      text-align: center;
+      padding: 20px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      color: var(--text-muted);
+      font-size: 0.84rem;
+      letter-spacing: 0.04em;
+      background: rgba(5, 7, 15, 0.85);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="magicCanvas"></canvas>
+  <div id="cursorSpotlight"></div>
+
+  <div class="app-shell">
+    <!-- Navbar -->
+    <header class="navbar">
+      <div class="brand" onclick="showGreatHall()">
+        <div class="brand-crest">V</div>
+        <div>
+          <h1>Village Archive</h1>
+          <span>Community Learning Sanctum</span>
+        </div>
+      </div>
+
+      <div class="nav-actions">
+        <button class="btn" onclick="showGreatHall()">Great Hall</button>
+        <button class="btn btn-cyan" onclick="openBookmarksView()">Bookmarks (<span id="bookmarkCount">0</span>)</button>
+        <span id="studentBadge" class="user-pill hidden"></span>
+        <button id="loginBtn" class="btn btn-gold" onclick="openLoginModal()">Student Login</button>
+        <button id="logoutBtn" class="btn hidden" onclick="logoutStudent()">Logout</button>
+        <button class="btn btn-emerald" onclick="openAdminModal()">Admin Portal</button>
+      </div>
+    </header>
+
+    <main>
+      <!-- GREAT HALL VIEW -->
+      <section id="greatHallView">
+        <div class="hero">
+          <div class="hero-badge">Registered Students Sanctum</div>
+          <h2>Village Archive</h2>
+          <p>Step inside five enchanted chambers filled with free educational guides, agricultural wisdom, heritage archives, literature, and competitive exam preparation—curated for our village community.</p>
+        </div>
+
+        <div class="utility-strip">
+          <div class="stat-group">
+            <span>Chambers: <strong>5</strong></span>
+            <span>eBooks: <strong id="statBooks">25</strong></span>
+            <span>Registered Students: <strong id="statStudents">1</strong></span>
+            <span>Total Reads: <strong id="statReads">0</strong></span>
+          </div>
+          <div class="pomo-box">
+            <span>Focus Timer: <strong id="pomoDisplay">25:00</strong></span>
+            <button class="btn" style="padding:4px 10px;font-size:0.75rem" onclick="togglePomodoro()" id="pomoToggleBtn">Start</button>
+            <button class="btn" style="padding:4px 10px;font-size:0.75rem" onclick="resetPomodoro()">Reset</button>
+          </div>
+        </div>
+
+        <div id="chambersGrid" class="chambers-grid"></div>
+
+        <div id="recentStrip" class="recent-strip hidden">
+          <h3>Recently Opened</h3>
+          <div id="recentChips" class="chip-row"></div>
+        </div>
+      </section>
+
+      <!-- CHAMBER / BOOKSHELF VIEW -->
+      <section id="bookshelfView" class="hidden">
+        <div class="view-header">
+          <div class="view-title">
+            <button class="btn" style="margin-bottom:10px" onclick="showGreatHall()">← Return to Great Hall</button>
+            <h2 id="shelfTitle">Chamber</h2>
+            <p id="shelfDesc"></p>
+          </div>
+          <input id="shelfSearch" class="search-input" type="text" placeholder="Search books in this view..." oninput="renderShelfBooks()" />
+        </div>
+        <div id="booksGrid" class="books-grid"></div>
+      </section>
+    </main>
+
+    <footer>
+      Village Archive &bull; Community Learning Sanctum
+    </footer>
+  </div>
+
+  <!-- Student Login Modal -->
+  <div id="loginModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Student Portal Access</h3>
+        <button class="btn" onclick="closeModal('loginModal')">✕</button>
+      </div>
+      <p style="font-size:0.84rem;color:var(--text-muted);margin-bottom:14px;">
+        Only students registered by the Gram Panchayat Admin may unlock and read eBooks.
+      </p>
+      <div class="field">
+        <label>Student ID</label>
+        <input id="loginId" type="text" placeholder="e.g. PAN-101" />
+      </div>
+      <div class="field">
+        <label>PIN</label>
+        <input id="loginPin" type="password" placeholder="4-digit PIN" />
+      </div>
+      <div id="loginError" class="error-msg"></div>
+      <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;">
+        <button class="btn btn-gold" onclick="submitStudentLogin()">Enter Archive</button>
+        <button class="btn btn-cyan" onclick="useDemoStudent()">Use Demo Student (PAN-101 / 1234)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin Portal Modal -->
+  <div id="adminModal" class="modal-backdrop hidden">
+    <div class="modal-box wide">
+      <div class="modal-header">
+        <h3>Admin Portal — Village Archive</h3>
+        <button class="btn" onclick="closeModal('adminModal')">✕</button>
+      </div>
+
+      <div id="adminAuthSection">
+        <div class="field" style="max-width:340px;">
+          <label>Enter Admin Password</label>
+          <input id="adminPassInput" type="password" placeholder="Password" />
+        </div>
+        <button class="btn btn-gold" onclick="unlockAdmin()">Unlock Admin Portal</button>
+        <div id="adminAuthError" class="error-msg"></div>
+      </div>
+
+      <div id="adminDashboard" class="hidden">
+        <div class="tabs">
+          <button class="tab-btn active" onclick="switchAdminTab('students', this)">Registered Students</button>
+          <button class="tab-btn" onclick="switchAdminTab('books', this)">Add / Manage eBooks</button>
+          <button class="tab-btn" onclick="switchAdminTab('stats', this)">Usage Metrics</button>
+        </div>
+
+        <div id="adminTabStudents">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:12px;">
+            <input id="newStuId" class="search-input" style="min-width:0" placeholder="Student ID (e.g. PAN-102)" />
+            <input id="newStuName" class="search-input" style="min-width:0" placeholder="Full Name" />
+            <input id="newStuPin" class="search-input" style="min-width:0" placeholder="PIN (e.g. 5678)" />
+            <button class="btn btn-gold" onclick="adminAddStudent()">+ Register Student</button>
+          </div>
+          <table>
+            <thead><tr><th>Student ID</th><th>Name</th><th>PIN</th><th>Action</th></tr></thead>
+            <tbody id="adminStudentsTable"></tbody>
+          </table>
+        </div>
+
+        <div id="adminTabBooks" class="hidden">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:10px;">
+            <select id="newBookChamber" class="search-input" style="min-width:0"></select>
+            <input id="newBookTitle" class="search-input" style="min-width:0" placeholder="eBook Title" />
+            <input id="newBookAuthor" class="search-input" style="min-width:0" placeholder="Author / Source" />
+          </div>
+          <div class="field">
+            <textarea id="newBookContent" placeholder="Enter eBook content or study guide text..."></textarea>
+          </div>
+          <button class="btn btn-gold" onclick="adminAddBook()">+ Add eBook to Chamber</button>
+          <table>
+            <thead><tr><th>Title</th><th>Chamber</th><th>Author</th><th>Action</th></tr></thead>
+            <tbody id="adminBooksTable"></tbody>
+          </table>
+        </div>
+
+        <div id="adminTabStats" class="hidden">
+          <div class="stat-group" style="font-size:1rem;padding:14px 0;">
+            <span>Total eBooks: <strong id="admStatBooks">0</strong></span>
+            <span>Registered Students: <strong id="admStatStudents">0</strong></span>
+            <span>Total Reads: <strong id="admStatReads">0</strong></span>
+            <span>Bookmarks Saved: <strong id="admStatBookmarks">0</strong></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Enchanted eBook Reader Modal -->
+  <div id="readerModal" class="modal-backdrop hidden">
+    <div class="modal-box wide">
+      <div class="modal-header">
+        <div>
+          <h3 id="readerTitle">Book Title</h3>
+          <div id="readerMeta" style="font-size:0.8rem;color:var(--text-muted);margin-top:4px;"></div>
+        </div>
+        <button class="btn" onclick="closeReader()">✕ Close</button>
+      </div>
+
+      <div class="reader-progress-track"><div id="readerProgress" class="reader-progress-bar"></div></div>
+
+      <div class="vo-bar">
+        <button id="voPlayBtn" class="btn btn-cyan" style="padding:5px 12px;font-size:0.8rem" onclick="toggleReaderVoiceover()">▶ Play Voiceover</button>
+        <button class="btn btn-danger" style="padding:5px 12px;font-size:0.8rem" onclick="stopAllVoiceover()">■ Stop</button>
+        <select id="voRate" title="Speed">
+          <option value="0.85">0.85x</option>
+          <option value="1" selected>1.0x</option>
+          <option value="1.2">1.2x</option>
+          <option value="1.4">1.4x</option>
+        </select>
+        <select id="voVoice" title="Voice"></select>
+        <div id="voWave" class="wave"><span></span><span></span><span></span></div>
+      </div>
+
+      <div class="reader-controls">
+        <div style="display:flex;gap:6px;">
+          <button class="btn" style="padding:5px 10px;font-size:0.78rem" onclick="setReaderTheme('obsidian')">Obsidian</button>
+          <button class="btn" style="padding:5px 10px;font-size:0.78rem" onclick="setReaderTheme('parchment')">Parchment</button>
+          <button class="btn" style="padding:5px 10px;font-size:0.78rem" onclick="setReaderTheme('sepia')">Sepia</button>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button class="btn" style="padding:5px 10px;font-size:0.78rem" onclick="adjustFontSize(-2)">A-</button>
+          <button class="btn" style="padding:5px 10px;font-size:0.78rem" onclick="adjustFontSize(2)">A+</button>
+          <button id="readerBookmarkBtn" class="btn btn-gold" style="padding:5px 12px;font-size:0.78rem" onclick="toggleBookmarkCurrent()">☆ Bookmark</button>
+        </div>
+      </div>
+
+      <div id="readerBody" class="reader-body theme-obsidian" onscroll="updateScrollProgress()"></div>
+    </div>
+  </div>
+
+  <!-- Professor Severus Snape Chatbot -->
+  <button class="snape-fab" onclick="toggleSnapeDrawer()">🧪 Ask Prof. Snape</button>
+  <div id="snapeDrawer" class="snape-drawer hidden">
+    <div class="snape-header">
+      <div>
+        <h4>Professor Severus Snape</h4>
+        <div style="font-size:0.68rem;color:#a7f3d0;">Village Archive Potions & Study Master</div>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button id="snapeVoiceBtn" class="btn" style="padding:4px 8px;font-size:0.72rem" onclick="toggleSnapeVoice()">Voice OFF</button>
+        <button class="btn" style="padding:4px 8px;font-size:0.72rem" onclick="toggleSnapeExpand()">⤢</button>
+        <button class="btn" style="padding:4px 8px;font-size:0.72rem" onclick="resetSnapeChat()">New</button>
+        <button class="btn" style="padding:4px 8px;font-size:0.72rem" onclick="toggleSnapeDrawer()">✕</button>
+      </div>
+    </div>
+    <div id="snapeMessages" class="snape-messages"></div>
+    <div class="snape-quick">
+      <button class="btn" style="padding:4px 9px;font-size:0.72rem;white-space:nowrap" onclick="askSnapeQuick('Recommend a book on agriculture')">Agriculture books</button>
+      <button class="btn" style="padding:4px 9px;font-size:0.72rem;white-space:nowrap" onclick="askSnapeQuick('How do I prepare for competitive exams?')">Exam prep</button>
+      <button class="btn" style="padding:4px 9px;font-size:0.72rem;white-space:nowrap" onclick="askSnapeQuick('Find science and coding guides')">Science guides</button>
+    </div>
+    <div class="snape-input-row">
+      <input id="snapeInput" type="text" placeholder="Ask a question..." onkeydown="if(event.key==='Enter') sendSnapeMessage()" />
+      <button class="btn btn-emerald" onclick="sendSnapeMessage()">Send</button>
+    </div>
+  </div>
+
+  <script>
+    const ADMIN_PASSWORD = 'sandeep';
+    const CHAMBERS = [
+      { id: 'science', icon: '⚡', title: 'Science & Technology', desc: 'Computing, renewable energy, basic electronics, and practical physics.' },
+      { id: 'agriculture', icon: '🌿', title: 'Agriculture & Rural Wisdom', desc: 'Soil health, organic farming, water conservation, and crop cycles.' },
+      { id: 'history', icon: '🏛️', title: 'History & Heritage', desc: 'Local governance, Panchayati Raj, Indian history, and civics.' },
+      { id: 'literature', icon: '📜', title: 'Literature & Folklore', desc: 'Timeless stories, communication skills, and rural poetry.' },
+      { id: 'exams', icon: '🎯', title: 'Competitive Exams', desc: 'Aptitude, reasoning, general knowledge, and study techniques.' }
+    ];
+
+    const DEFAULT_BOOKS = [
+      { id: 'b1', chamber: 'science', title: 'Introduction to Python Programming', author: 'Open Village Press', readTime: '6 min', content: 'Python is a beginner-friendly programming language designed for clarity and readability.\n\nVariables store information such as numbers, text, or lists. Loops let you repeat tasks efficiently without duplicating code.\n\nPractice Tip: Start by writing a small calculator, a village inventory list, or a weather log analyzer to build real confidence.' },
+      { id: 'b2', chamber: 'science', title: 'Solar Energy for Rural Homes', author: 'Green Tech Collective', readTime: '5 min', content: 'Solar panels convert sunlight directly into electricity using photovoltaic cells.\n\nA basic home system includes panels, a charge controller, a battery bank, and an inverter for AC appliances.\n\nRegularly wiping dust off panels improves energy yield by up to 20% during dry seasons.' },
+      { id: 'b3', chamber: 'science', title: 'Internet Safety & Digital Literacy', author: 'Cyber Safe India', readTime: '5 min', content: 'Protecting your personal identity online is essential.\n\nNever share OTPs, bank PINs, or passwords with callers or unknown links. Use strong, unique passwords for important accounts.\n\nAlways verify government scheme notices through official .gov.in portals.' },
+      { id: 'b4', chamber: 'science', title: 'Basics of Home Electronics Repair', author: 'Maker Guild', readTime: '6 min', content: 'Understanding circuits helps diagnose common faults safely.\n\nAlways disconnect power before inspecting switches, LED bulbs, or fans. A simple multimeter checks voltage and continuity.\n\nRepairing devices extends their lifespan and reduces electronic waste in the village.' },
+      { id: 'b5', chamber: 'science', title: 'How Artificial Intelligence Works', author: 'Open Learning Hub', readTime: '7 min', content: 'Artificial intelligence systems learn patterns from large datasets rather than relying only on fixed rules.\n\nIn agriculture, AI helps predict rainfall, detect crop diseases from leaf photos, and optimize irrigation schedules.' },
+
+      { id: 'b6', chamber: 'agriculture', title: 'Soil Health & Composting Guide', author: 'Krishi Archive', readTime: '6 min', content: 'Healthy soil is alive with microbes that feed plants naturally.\n\nComposting kitchen scraps, dry leaves, and cow dung turns waste into nutrient-rich humus within 6 to 8 weeks.\n\nTesting soil pH before sowing helps farmers choose the right crops and avoid overusing chemical fertilizers.' },
+      { id: 'b7', chamber: 'agriculture', title: 'Drip Irrigation & Water Saving', author: 'Jal Shakti Notes', readTime: '5 min', content: 'Drip irrigation delivers water slowly directly to plant roots, reducing evaporation and runoff.\n\nCompared to flood irrigation, drip systems can save 40% to 60% of water while improving crop yields.' },
+      { id: 'b8', chamber: 'agriculture', title: 'Natural Pest Management', author: 'Organic Roots Collective', readTime: '6 min', content: 'Neem oil spray, sticky traps, and companion planting help control pests without harming beneficial insects.\n\nEncouraging birds and ladybugs maintains natural ecological balance across farmland.' },
+      { id: 'b9', chamber: 'agriculture', title: 'Seasonal Crop Rotation Handbook', author: 'Agri Wisdom Trust', readTime: '5 min', content: 'Rotating legumes such as pulses with cereals restores nitrogen to the soil naturally.\n\nChanging crop families each season breaks pest cycles and strengthens long-term farm income.' },
+      { id: 'b10', chamber: 'agriculture', title: 'Kitchen Gardening Essentials', author: 'Village Commons', readTime: '4 min', content: 'Growing spinach, tomatoes, chilies, and herbs at home improves family nutrition and cuts grocery expenses.\n\nEven small balconies or backyards can produce fresh vegetables using recycled containers.' },
+
+      { id: 'b11', chamber: 'history', title: 'Panchayati Raj & Local Governance', author: 'Civic Archive', readTime: '6 min', content: 'The 73rd Constitutional Amendment strengthened Gram Panchayats as institutions of local self-government.\n\nThe Gram Sabha allows every adult villager to participate directly in deciding local priorities, budgets, and welfare works.' },
+      { id: 'b12', chamber: 'history', title: 'Freedom Struggle Grassroots Heroes', author: 'Heritage Trust', readTime: '7 min', content: 'Across India, countless rural communities supported the freedom movement through local protests, education drives, and cooperative weaving.' },
+      { id: 'b13', chamber: 'history', title: 'Ancient Water Harvesting Systems', author: 'History Notes', readTime: '5 min', content: 'Stepwells, tanks, and check dams sustained Indian villages for centuries by capturing monsoon rain and recharging groundwater.' },
+      { id: 'b14', chamber: 'history', title: 'Fundamental Rights & Duties', author: 'Citizenship Primer', readTime: '5 min', content: 'The Constitution guarantees equality, freedom of expression, and access to education while encouraging citizens to protect public property and the environment.' },
+      { id: 'b15', chamber: 'history', title: 'Role of Public Libraries in Society', author: 'Archive Collective', readTime: '5 min', content: 'Public libraries act as equalizers, giving every student, farmer, and senior citizen free access to knowledge and lifelong learning.' },
+
+      { id: 'b16', chamber: 'literature', title: 'The Art of Clear Writing', author: 'Village Press', readTime: '5 min', content: 'Good writing is simple, direct, and honest. Use short sentences, concrete examples, and clear headings so any reader understands your point immediately.' },
+      { id: 'b17', chamber: 'literature', title: 'Folk Tales of Wisdom & Wit', author: 'Oral Heritage Project', readTime: '6 min', content: 'Village stories passed down across generations teach patience, fairness, and creative problem-solving through humor and memorable characters.' },
+      { id: 'b18', chamber: 'literature', title: 'Public Speaking Without Fear', author: 'Youth Circle', readTime: '5 min', content: 'Start with a strong opening line, speak slowly, breathe steadily, and practice aloud twice before presenting to an audience.' },
+      { id: 'b19', chamber: 'literature', title: 'Reading Habits for Busy Students', author: 'Study Sanctum', readTime: '4 min', content: 'Reading just 20 minutes a day builds vocabulary, focus, and imagination far better than occasional marathon sessions.' },
+      { id: 'b20', chamber: 'literature', title: 'Storytelling for Community Change', author: 'Commons Studio', readTime: '5 min', content: 'Stories connect facts to human experience, helping communities discuss health, conservation, and education openly.' },
+
+      { id: 'b21', chamber: 'exams', title: 'Quantitative Aptitude Quick Formulas', author: 'Exam Prep Desk', readTime: '7 min', content: 'Master percentages, ratios, averages, simple and compound interest, and time-speed-distance formulas.\n\nSpeed = Distance / Time. Percentage Change = ((New - Old) / Old) × 100.' },
+      { id: 'b22', chamber: 'exams', title: 'Logical Reasoning Strategies', author: 'Aptitude Club', readTime: '6 min', content: 'Break number series into differences or ratios. For syllogisms and puzzles, sketch quick diagrams instead of solving purely in your head.' },
+      { id: 'b23', chamber: 'exams', title: 'Effective Revision & Active Recall', author: 'Memory Lab', readTime: '5 min', content: 'Testing yourself without looking at notes strengthens memory far better than passive re-reading.\n\nCombine 25-minute focus sprints with 5-minute breaks.' },
+      { id: 'b24', chamber: 'exams', title: 'General Knowledge Essentials', author: 'Open GK Desk', readTime: '6 min', content: 'Stay updated on Indian geography, national parks, scientific discoveries, constitutional articles, and current rural development schemes.' },
+      { id: 'b25', chamber: 'exams', title: 'Time Management in Mock Tests', author: 'Rankers Forum', readTime: '5 min', content: 'Solve easy questions first to secure guaranteed marks, skip time-consuming traps, and reserve the final 10 minutes for review.' }
+    ];
+
+    const DEFAULT_STUDENTS = [{ id: 'PAN-101', name: 'Demo Student', pin: '1234' }];
+
+    // State stored in localStorage
+    function loadJSON(key, fallback) {
+      try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch { return fallback; }
+    }
+    let books = loadJSON('va_books', DEFAULT_BOOKS);
+    let students = loadJSON('va_students', DEFAULT_STUDENTS);
+    let bookmarks = loadJSON('va_bookmarks', []);
+    let recentIds = loadJSON('va_recent', []);
+    let totalReads = Number(localStorage.getItem('va_reads') || 0);
+    let currentStudent = loadJSON('va_current_student', null);
+
+    let activeViewChamber = null;
+    let activeBookId = null;
+    let readerFontSize = 16;
+    let snapeVoiceEnabled = false;
+    let pomoSeconds = 25 * 60;
+    let pomoTimer = null;
+
+    function saveAll() {
+      localStorage.setItem('va_books', JSON.stringify(books));
+      localStorage.setItem('va_students', JSON.stringify(students));
+      localStorage.setItem('va_bookmarks', JSON.stringify(bookmarks));
+      localStorage.setItem('va_recent', JSON.stringify(recentIds));
+      localStorage.setItem('va_reads', String(totalReads));
+      if (currentStudent) localStorage.setItem('va_current_student', JSON.stringify(currentStudent));
+      else localStorage.removeItem('va_current_student');
+      updateStatsUI();
+    }
+
+    function updateStatsUI() {
+      document.getElementById('statBooks').textContent = books.length;
+      document.getElementById('statStudents').textContent = students.length;
+      document.getElementById('statReads').textContent = totalReads;
+      document.getElementById('bookmarkCount').textContent = bookmarks.length;
+
+      const badge = document.getElementById('studentBadge');
+      const loginBtn = document.getElementById('loginBtn');
+      const logoutBtn = document.getElementById('logoutBtn');
+      if (currentStudent) {
+        badge.textContent = `${currentStudent.name} (${currentStudent.id})`;
+        badge.classList.remove('hidden');
+        loginBtn.classList.add('hidden');
+        logoutBtn.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+        loginBtn.classList.remove('hidden');
+        logoutBtn.classList.add('hidden');
+      }
+      renderRecent();
+    }
+
+    // Chambers & Views
+    function renderChambers() {
+      const grid = document.getElementById('chambersGrid');
+      grid.innerHTML = CHAMBERS.map(c => {
+        const count = books.filter(b => b.chamber === c.id).length;
+        return `
+          <button type="button" class="chamber-card" onclick="openChamber('${c.id}')" onmousemove="tiltCard(event, this)" onmouseleave="resetCard(this)">
+            <div class="chamber-icon">${c.icon}</div>
+            <h3>${c.title}</h3>
+            <p>${c.desc}</p>
+            <div class="chamber-meta">
+              <span>${count} eBooks</span>
+              <span>Enter Chamber →</span>
+            </div>
+          </button>`;
+      }).join('');
+    }
+
+    function tiltCard(e, el) {
+      const r = el.getBoundingClientRect();
+      const x = e.clientX - r.left, y = e.clientY - r.top;
+      const rx = ((y / r.height) - 0.5) * -8;
+      const ry = ((x / r.width) - 0.5) * 8;
+      el.style.transform = `perspective(700px) rotateX(${rx}deg) rotateY(${ry}deg) translateY(-3px)`;
+      el.style.setProperty('--cx', `${(x / r.width) * 100}%`);
+      el.style.setProperty('--cy', `${(y / r.height) * 100}%`);
+    }
+    function resetCard(el) { el.style.transform = ''; }
+
+    function showGreatHall() {
+      activeViewChamber = null;
+      document.getElementById('greatHallView').classList.remove('hidden');
+      document.getElementById('bookshelfView').classList.add('hidden');
+      renderChambers();
+    }
+
+    function openChamber(id) {
+      activeViewChamber = id;
+      const ch = CHAMBERS.find(c => c.id === id);
+      document.getElementById('shelfTitle').textContent = `${ch.icon} ${ch.title}`;
+      document.getElementById('shelfDesc').textContent = ch.desc;
+      document.getElementById('shelfSearch').value = '';
+      document.getElementById('greatHallView').classList.add('hidden');
+      document.getElementById('bookshelfView').classList.remove('hidden');
+      renderShelfBooks();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openBookmarksView() {
+      activeViewChamber = 'bookmarks';
+      document.getElementById('shelfTitle').textContent = '★ Saved Bookmarks';
+      document.getElementById('shelfDesc').textContent = 'Your saved guides from across Village Archive.';
+      document.getElementById('shelfSearch').value = '';
+      document.getElementById('greatHallView').classList.add('hidden');
+      document.getElementById('bookshelfView').classList.remove('hidden');
+      renderShelfBooks();
+    }
+
+    function renderShelfBooks() {
+      const q = document.getElementById('shelfSearch').value.toLowerCase().trim();
+      let list = activeViewChamber === 'bookmarks'
+        ? books.filter(b => bookmarks.includes(b.id))
+        : books.filter(b => b.chamber === activeViewChamber);
+      if (q) list = list.filter(b => b.title.toLowerCase().includes(q) || b.author.toLowerCase().includes(q) || b.content.toLowerCase().includes(q));
+
+      const grid = document.getElementById('booksGrid');
+      if (!list.length) {
+        grid.innerHTML = `<p style="color:var(--text-muted)">No eBooks found in this view.</p>`;
+        return;
+      }
+      grid.innerHTML = list.map(b => `
+        <div class="book-card">
+          <div>
+            <span class="book-tag">${b.readTime || '5 min'} read</span>
+            <h4>${b.title}</h4>
+            <div class="book-author">By ${b.author}</div>
+            <p class="book-summary">${b.content.slice(0, 120)}...</p>
+          </div>
+          <div class="book-actions">
+            <button class="btn btn-gold" onclick="openReader('${b.id}')">Read eBook</button>
+            <button class="btn" onclick="quickBookmark('${b.id}')">${bookmarks.includes(b.id) ? '★' : '☆'}</button>
+          </div>
+        </div>`).join('');
+    }
+
+    function renderRecent() {
+      const strip = document.getElementById('recentStrip');
+      const chips = document.getElementById('recentChips');
+      const items = recentIds.map(id => books.find(b => b.id === id)).filter(Boolean);
+      if (!items.length) { strip.classList.add('hidden'); return; }
+      strip.classList.remove('hidden');
+      chips.innerHTML = items.map(b => `<button class="btn" onclick="openReader('${b.id}')">📖 ${b.title}</button>`).join('');
+    }
+
+    // Student Login
+    function openLoginModal() {
+      document.getElementById('loginError').textContent = '';
+      document.getElementById('loginModal').classList.remove('hidden');
+    }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+    function useDemoStudent() {
+      document.getElementById('loginId').value = 'PAN-101';
+      document.getElementById('loginPin').value = '1234';
+      submitStudentLogin();
+    }
+    function submitStudentLogin() {
+      const id = document.getElementById('loginId').value.trim();
+      const pin = document.getElementById('loginPin').value.trim();
+      const found = students.find(s => s.id.toLowerCase() === id.toLowerCase() && s.pin === pin);
+      if (!found) {
+        document.getElementById('loginError').textContent = 'Invalid Student ID or PIN. Contact the Gram Panchayat Admin.';
+        return;
+      }
+      currentStudent = found;
+      saveAll();
+      closeModal('loginModal');
+    }
+    function logoutStudent() {
+      stopAllVoiceover();
+      currentStudent = null;
+      saveAll();
+    }
+
+    // Admin Portal
+    function openAdminModal() {
+      document.getElementById('adminAuthError').textContent = '';
+      document.getElementById('adminModal').classList.remove('hidden');
+    }
+    function unlockAdmin() {
+      const pass = document.getElementById('adminPassInput').value;
+      if (pass !== ADMIN_PASSWORD) {
+        document.getElementById('adminAuthError').textContent = 'Incorrect password.';
+        return;
+      }
+      document.getElementById('adminAuthSection').classList.add('hidden');
+      document.getElementById('adminDashboard').classList.remove('hidden');
+      populateAdminUI();
+    }
+    function switchAdminTab(tab, btn) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('adminTabStudents').classList.toggle('hidden', tab !== 'students');
+      document.getElementById('adminTabBooks').classList.toggle('hidden', tab !== 'books');
+      document.getElementById('adminTabStats').classList.toggle('hidden', tab !== 'stats');
+      populateAdminUI();
+    }
+    function populateAdminUI() {
+      document.getElementById('adminStudentsTable').innerHTML = students.map(s =>
+        `<tr><td>${s.id}</td><td>${s.name}</td><td>${s.pin}</td><td><button class="btn btn-danger" style="padding:3px 8px;font-size:0.74rem" onclick="adminRemoveStudent('${s.id}')">Remove</button></td></tr>`
+      ).join('');
+      document.getElementById('newBookChamber').innerHTML = CHAMBERS.map(c => `<option value="${c.id}">${c.title}</option>`).join('');
+      document.getElementById('adminBooksTable').innerHTML = books.map(b =>
+        `<tr><td>${b.title}</td><td>${b.chamber}</td><td>${b.author}</td><td><button class="btn btn-danger" style="padding:3px 8px;font-size:0.74rem" onclick="adminRemoveBook('${b.id}')">Delete</button></td></tr>`
+      ).join('');
+      document.getElementById('admStatBooks').textContent = books.length;
+      document.getElementById('admStatStudents').textContent = students.length;
+      document.getElementById('admStatReads').textContent = totalReads;
+      document.getElementById('admStatBookmarks').textContent = bookmarks.length;
+    }
+    function adminAddStudent() {
+      const id = document.getElementById('newStuId').value.trim();
+      const name = document.getElementById('newStuName').value.trim();
+      const pin = document.getElementById('newStuPin').value.trim();
+      if (!id || !name || !pin) return;
+      students.push({ id, name, pin });
+      document.getElementById('newStuId').value = '';
+      document.getElementById('newStuName').value = '';
+      document.getElementById('newStuPin').value = '';
+      saveAll(); populateAdminUI();
+    }
+    function adminRemoveStudent(id) {
+      students = students.filter(s => s.id !== id);
+      saveAll(); populateAdminUI();
+    }
+    function adminAddBook() {
+      const chamber = document.getElementById('newBookChamber').value;
+      const title = document.getElementById('newBookTitle').value.trim();
+      const author = document.getElementById('newBookAuthor').value.trim() || 'Village Archive';
+      const content = document.getElementById('newBookContent').value.trim();
+      if (!title || !content) return;
+      books.unshift({ id: 'b' + Date.now(), chamber, title, author, readTime: '5 min', content });
+      document.getElementById('newBookTitle').value = '';
+      document.getElementById('newBookAuthor').value = '';
+      document.getElementById('newBookContent').value = '';
+      saveAll(); renderChambers(); populateAdminUI();
+      if (activeViewChamber) renderShelfBooks();
+    }
+    function adminRemoveBook(id) {
+      books = books.filter(b => b.id !== id);
+      bookmarks = bookmarks.filter(x => x !== id);
+      saveAll(); renderChambers(); populateAdminUI();
+      if (activeViewChamber) renderShelfBooks();
+    }
+
+    // Reader & Bookmarks
+    function openReader(bookId) {
+      if (!currentStudent) { openLoginModal(); return; }
+      const b = books.find(x => x.id === bookId);
+      if (!b) return;
+      stopAllVoiceover();
+      activeBookId = bookId;
+      totalReads += 1;
+      recentIds = [bookId, ...recentIds.filter(x => x !== bookId)].slice(0, 5);
+      saveAll();
+      document.getElementById('readerTitle').textContent = b.title;
+      document.getElementById('readerMeta').textContent = `By ${b.author} • ${b.readTime || '5 min'} read`;
+      document.getElementById('readerBody').textContent = b.content;
+      document.getElementById('readerBody').scrollTop = 0;
+      document.getElementById('readerProgress').style.width = '0%';
+      updateBookmarkBtn();
+      document.getElementById('readerModal').classList.remove('hidden');
+    }
+    function closeReader() {
+      stopAllVoiceover();
+      document.getElementById('readerModal').classList.add('hidden');
+    }
+    function updateScrollProgress() {
+      const el = document.getElementById('readerBody');
+      const pct = el.scrollHeight > el.clientHeight ? (el.scrollTop / (el.scrollHeight - el.clientHeight)) * 100 : 100;
+      document.getElementById('readerProgress').style.width = `${pct}%`;
+    }
+    function setReaderTheme(theme) {
+      const el = document.getElementById('readerBody');
+      el.classList.remove('theme-obsidian', 'theme-parchment', 'theme-sepia');
+      el.classList.add(`theme-${theme}`);
+    }
+    function adjustFontSize(delta) {
+      readerFontSize = Math.max(12, Math.min(28, readerFontSize + delta));
+      document.getElementById('readerBody').style.fontSize = `${readerFontSize}px`;
+    }
+    function quickBookmark(id) {
+      if (bookmarks.includes(id)) bookmarks = bookmarks.filter(x => x !== id);
+      else bookmarks.push(id);
+      saveAll();
+      if (activeViewChamber) renderShelfBooks();
+      if (activeBookId === id) updateBookmarkBtn();
+    }
+    function toggleBookmarkCurrent() { if (activeBookId) quickBookmark(activeBookId); }
+    function updateBookmarkBtn() {
+      document.getElementById('readerBookmarkBtn').textContent = bookmarks.includes(activeBookId) ? '★ Bookmarked' : '☆ Bookmark';
+    }
+
+    // Restart-proof Web Speech API Engine
+    let currentUtterance = null;
+    let speechChunks = [];
+    let speechChunkIndex = 0;
+    let isVoiceStopping = false;
+    let speechSessionId = 0;
+
+    function loadVoices() {
+      if (!('speechSynthesis' in window)) return;
+      const sel = document.getElementById('voVoice');
+      const voices = window.speechSynthesis.getVoices();
+      sel.innerHTML = voices.map((v, i) => `<option value="${i}">${v.name} (${v.lang})</option>`).join('');
+    }
+    if ('speechSynthesis' in window) {
+      loadVoices();
+      window.speechSynthesis.onvoiceschanged = loadVoices;
+    }
+
+    function stopAllVoiceover() {
+      isVoiceStopping = true;
+      speechSessionId += 1;
+      speechChunks = [];
+      speechChunkIndex = 0;
+      if (currentUtterance) {
+        currentUtterance.onend = null;
+        currentUtterance.onerror = null;
+        currentUtterance.onstart = null;
+        currentUtterance = null;
+      }
+      if ('speechSynthesis' in window) {
+        try {
+          window.speechSynthesis.resume();
+          window.speechSynthesis.cancel();
+        } catch {}
+      }
+      const btn = document.getElementById('voPlayBtn');
+      if (btn) btn.textContent = '▶ Play Voiceover';
+      const wave = document.getElementById('voWave');
+      if (wave) wave.classList.remove('active');
+    }
+
+    function speakNextChunk(sessionId, rate = 1, pitch = 1, voice = null) {
+      if (isVoiceStopping || sessionId !== speechSessionId) return;
+      if (speechChunkIndex >= speechChunks.length) {
+        stopAllVoiceover();
+        return;
+      }
+      const utter = new SpeechSynthesisUtterance(speechChunks[speechChunkIndex++]);
+      utter.rate = rate;
+      utter.pitch = pitch;
+      if (voice) utter.voice = voice;
+      utter.onend = () => {
+        if (isVoiceStopping || sessionId !== speechSessionId) return;
+        speakNextChunk(sessionId, rate, pitch, voice);
+      };
+      utter.onerror = () => {
+        if (sessionId === speechSessionId) stopAllVoiceover();
+      };
+      currentUtterance = utter;
+      window.speechSynthesis.speak(utter);
+    }
+
+    function startVoiceover(fullText, { rate = 1, pitch = 1, voice = null, isReader = false } = {}) {
+      stopAllVoiceover();
+      if (!('speechSynthesis' in window)) return;
+      isVoiceStopping = false;
+      const sessionId = speechSessionId;
+      speechChunks = fullText.replace(/\s+/g, ' ').match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [fullText];
+      speechChunkIndex = 0;
+      if (isReader) {
+        document.getElementById('voPlayBtn').textContent = '🔊 Reading...';
+        document.getElementById('voWave').classList.add('active');
+      }
+      setTimeout(() => {
+        if (!isVoiceStopping && sessionId === speechSessionId) {
+          speakNextChunk(sessionId, rate, pitch, voice);
+        }
+      }, 60);
+    }
+
+    function toggleReaderVoiceover() {
+      const b = books.find(x => x.id === activeBookId);
+      if (!b) return;
+      if (window.speechSynthesis.speaking && !isVoiceStopping) {
+        stopAllVoiceover();
+        return;
+      }
+      const rate = parseFloat(document.getElementById('voRate').value) || 1;
+      const voices = window.speechSynthesis.getVoices();
+      const voice = voices[Number(document.getElementById('voVoice').value)] || null;
+      startVoiceover(`${b.title}. ${b.content}`, { rate, pitch: 1, voice, isReader: true });
+    }
+    window.addEventListener('beforeunload', stopAllVoiceover);
+
+    // Pomodoro Focus Timer
+    function updatePomoDisplay() {
+      const m = String(Math.floor(pomoSeconds / 60)).padStart(2, '0');
+      const s = String(pomoSeconds % 60).padStart(2, '0');
+      document.getElementById('pomoDisplay').textContent = `${m}:${s}`;
+    }
+    function togglePomodoro() {
+      const btn = document.getElementById('pomoToggleBtn');
+      if (pomoTimer) {
+        clearInterval(pomoTimer); pomoTimer = null; btn.textContent = 'Start';
+      } else {
+        btn.textContent = 'Pause';
+        pomoTimer = setInterval(() => {
+          if (pomoSeconds > 0) { pomoSeconds--; updatePomoDisplay(); }
+          else { clearInterval(pomoTimer); pomoTimer = null; btn.textContent = 'Start'; }
+        }, 1000);
+      }
+    }
+    function resetPomodoro() {
+      if (pomoTimer) { clearInterval(pomoTimer); pomoTimer = null; }
+      pomoSeconds = 25 * 60;
+      document.getElementById('pomoToggleBtn').textContent = 'Start';
+      updatePomoDisplay();
+    }
+
+    // Professor Severus Snape Chatbot (Local Catalog NLP)
+    function toggleSnapeDrawer() { document.getElementById('snapeDrawer').classList.toggle('hidden'); }
+    function toggleSnapeExpand() { document.getElementById('snapeDrawer').classList.toggle('expanded'); }
+    function toggleSnapeVoice() {
+      snapeVoiceEnabled = !snapeVoiceEnabled;
+      document.getElementById('snapeVoiceBtn').textContent = snapeVoiceEnabled ? 'Voice ON' : 'Voice OFF';
+      if (!snapeVoiceEnabled) stopAllVoiceover();
+    }
+    function appendSnapeMsg(role, text, matchedBooks = []) {
+      const box = document.getElementById('snapeMessages');
+      const div = document.createElement('div');
+      div.className = `msg ${role}`;
+      div.textContent = text;
+      if (matchedBooks.length) {
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;';
+        matchedBooks.forEach(b => {
+          const btn = document.createElement('button');
+          btn.className = 'btn btn-gold';
+          btn.style.cssText = 'padding:4px 8px;font-size:0.72rem;';
+          btn.textContent = `Open: ${b.title}`;
+          btn.onclick = () => openReader(b.id);
+          row.appendChild(btn);
+        });
+        div.appendChild(row);
+      }
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+    function resetSnapeChat() {
+      stopAllVoiceover();
+      document.getElementById('snapeMessages').innerHTML = '';
+      appendSnapeMsg('snape', 'State your inquiry clearly, and do not waste my time. I can locate any text within the Village Archive or advise on your studies.');
+    }
+    function askSnapeQuick(q) {
+      document.getElementById('snapeInput').value = q;
+      sendSnapeMessage();
+    }
+    function sendSnapeMessage() {
+      const inp = document.getElementById('snapeInput');
+      const q = inp.value.trim();
+      if (!q) return;
+      inp.value = '';
+      appendSnapeMsg('user', q);
+
+      const words = q.toLowerCase().split(/\W+/).filter(w => w.length > 2);
+      const matches = books.filter(b => {
+        const hay = `${b.title} ${b.author} ${b.chamber} ${b.content}`.toLowerCase();
+        return words.some(w => hay.includes(w));
+      }).slice(0, 3);
+
+      let reply = '';
+      if (matches.length) {
+        reply = `Obviously, the Village Archive already contains texts suited to your inquiry. Examine these volumes carefully before returning with further questions:`;
+      } else if (/hello|hi|hey/.test(q.toLowerCase())) {
+        reply = `Spare me the pleasantries. Tell me which chamber or subject you require assistance with.`;
+      } else if (/exam|study|focus/.test(q.toLowerCase())) {
+        reply = `Discipline produces results. Use the 25-minute Focus Timer above, practice active recall without peeking at notes, and open the Competitive Exams chamber.`;
+      } else {
+        reply = `Your question is rather broad. Try searching by topic—such as Python, soil, solar, Panchayat, writing, or aptitude—and I shall summon the relevant volumes from the archive.`;
+      }
+
+      appendSnapeMsg('snape', reply, matches);
+      if (snapeVoiceEnabled) startVoiceover(reply, { rate: 0.9, pitch: 0.78 });
+    }
+
+    // Cursor spotlight & floating wand trail
+    document.addEventListener('mousemove', e => {
+      document.documentElement.style.setProperty('--mx', `${e.clientX}px`);
+      document.documentElement.style.setProperty('--my', `${e.clientY}px`);
+      if (Math.random() < 0.28) {
+        const p = document.createElement('div');
+        p.className = 'wand-particle';
+        p.style.left = `${e.clientX}px`;
+        p.style.top = `${e.clientY}px`;
+        document.body.appendChild(p);
+        setTimeout(() => p.remove(), 850);
+      }
+    });
+
+    // Ambient star particles canvas
+    const canvas = document.getElementById('magicCanvas');
+    const ctx = canvas.getContext('2d');
+    let stars = [];
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      stars = Array.from({ length: 55 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: Math.random() * 1.8 + 0.4,
+        vy: Math.random() * 0.3 + 0.1
+      }));
+    }
+    function animateStars() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = 'rgba(240,192,90,0.45)';
+      stars.forEach(s => {
+        s.y -= s.vy;
+        if (s.y < 0) s.y = canvas.height;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      requestAnimationFrame(animateStars);
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+    animateStars();
+
+    // Initialize
+    renderChambers();
+    updateStatsUI();
+    updatePomoDisplay();
+    resetSnapeChat();
+  </script>
+</body>
+</html>
